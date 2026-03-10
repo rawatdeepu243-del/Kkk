@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beautiful Web Camera</title>
+    <style>
+        /* Base Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0f172a; /* Dark sleek background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        /* The Camera Device Mockup */
+        .camera-device {
+            position: relative;
+            width: 375px;
+            height: 812px;
+            background-color: #000;
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            border: 8px solid #334155;
+        }
+
+        /* The Live Video Feed */
+        #camera-stream {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Ensures the video fills the screen beautifully */
+            transform: scaleX(-1); /* Mirrors the camera like a real front-facing phone */
+        }
+
+        /* Glassmorphism Control Panel */
+        .controls {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 140px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px); /* The frosted glass effect */
+            -webkit-backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* The Capture Button */
+        .shutter-btn {
+            width: 75px;
+            height: 75px;
+            background-color: white;
+            border-radius: 50%;
+            border: none;
+            outline: 4px solid transparent;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Shutter Animation on Click */
+        .shutter-btn:active {
+            transform: scale(0.85);
+            box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.2);
+        }
+
+        .shutter-inner {
+            width: 65px;
+            height: 65px;
+            background-color: white;
+            border-radius: 50%;
+            border: 2px solid #000;
+        }
+
+        /* Flash effect overlay */
+        #flash-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.1s;
+            z-index: 20;
+        }
+
+        /* Error Message Display */
+        #error-msg {
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            right: 10%;
+            text-align: center;
+            color: white;
+            background: rgba(220, 38, 38, 0.8);
+            padding: 15px;
+            border-radius: 12px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="camera-device">
+        <video id="camera-stream" autoplay playsinline></video>
+        <div id="flash-overlay"></div>
+        <div id="error-msg">Camera access denied or unavailable.</div>
+        
+        <div class="controls">
+            <button class="shutter-btn" id="shutter" aria-label="Take Photo">
+                <div class="shutter-inner"></div>
+            </button>
+        </div>
+        
+        <canvas id="photo-canvas" style="display: none;"></canvas>
+    </div>
+
+    <script>
+        const video = document.getElementById('camera-stream');
+        const shutterBtn = document.getElementById('shutter');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const errorMsg = document.getElementById('error-msg');
+        const canvas = document.getElementById('photo-canvas');
+
+        // 1. Request access to the user's camera
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } }, 
+                    audio: false 
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error("Error accessing the camera: ", err);
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        // 2. Take a photo when the shutter is clicked
+        shutterBtn.addEventListener('click', () => {
+            // Trigger visual flash
+            flashOverlay.style.opacity = '1';
+            setTimeout(() => { flashOverlay.style.opacity = '0'; }, 100);
+
+            // Set canvas dimensions to match video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext('2d');
+
+            // Handle the mirrored effect when drawing to canvas
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+            
+            // Draw the current video frame onto the canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // You can extract the image data here to save or display it
+            // const imageDataURL = canvas.toDataURL('image/png');
+            // console.log("Photo taken!", imageDataURL);
+        });
+
+        // Initialize camera on load
+        window.addEventListener('load', startCamera);
+    </script>
+</body>
+</html>
